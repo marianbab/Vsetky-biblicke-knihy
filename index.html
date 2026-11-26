@@ -1,0 +1,688 @@
+
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zoraď biblické knihy</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+    color: #172554;
+}
+
+.container {
+    width: 100%;
+    max-width: 950px;
+    background: white;
+    padding: 24px;
+    border-radius: 20px;
+    box-shadow: 0 12px 35px rgba(15, 23, 42, .09);
+    position: relative;
+    overflow: hidden;
+}
+
+h1 {
+    text-align: center;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #64748b;
+    margin-bottom: 20px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.stat {
+    text-align: center;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 12px 6px;
+    border: 1px solid #e2e8f0;
+}
+
+.stat-label {
+    display: block;
+    font-size: .8rem;
+    color: #64748b;
+}
+
+.stat-value {
+    font-size: 1.3rem;
+    font-weight: 800;
+}
+
+.progress-wrap {
+    margin-bottom: 18px;
+}
+
+.progress-text {
+    display: flex;
+    justify-content: space-between;
+    font-size: .85rem;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 6px;
+}
+
+.progress-bar {
+    height: 12px;
+    border-radius: 20px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #3b82f6, #22c55e);
+    transition: width .25s ease;
+    border-radius: inherit;
+}
+
+.next-book {
+    text-align: center;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 18px;
+    font-weight: 700;
+    color: #1e40af;
+}
+
+.next-book span {
+    display: block;
+    font-size: 1.4rem;
+    margin-top: 5px;
+}
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.book-btn {
+    min-height: 48px;
+    padding: 8px 3px;
+    border: 2px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #1e293b;
+    font-size: .92rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .12s, background .15s, border .15s;
+}
+
+.book-btn:hover:not(:disabled) {
+    background: #eff6ff;
+    border-color: #60a5fa;
+    transform: translateY(-2px);
+}
+
+.book-btn:disabled {
+    cursor: default;
+}
+
+.book-btn.correct {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #22c55e;
+}
+
+.book-btn.wrong {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #ef4444;
+    animation: shake .3s;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+}
+
+.selection-box {
+    min-height: 55px;
+    padding: 12px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    line-height: 1.7;
+    word-break: break-word;
+}
+
+.selection-box strong {
+    color: #334155;
+}
+
+.feedback {
+    display: none;
+    text-align: center;
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.feedback.show {
+    display: block;
+}
+
+.feedback.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.feedback.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.feedback.info {
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+}
+
+.ctrl-btn {
+    flex: 1;
+    padding: 13px;
+    border: 0;
+    border-radius: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity .15s, transform .15s;
+}
+
+.ctrl-btn:hover {
+    opacity: .9;
+    transform: translateY(-1px);
+}
+
+.btn-reset {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.btn-new {
+    background: #2563eb;
+    color: white;
+}
+
+.game-over .book-btn:not(.correct) {
+    opacity: .6;
+}
+
+/* Konfety */
+#confetti-container {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 9999;
+}
+
+.confetti {
+    position: absolute;
+    top: -20px;
+    width: 10px;
+    height: 15px;
+    opacity: 1;
+    animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+    0% {
+        transform: translateY(-10vh) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(110vh) rotate(720deg);
+        opacity: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .container {
+        padding: 17px 13px;
+    }
+
+    .books-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .book-btn {
+        min-height: 43px;
+        font-size: .85rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .books-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .stat-value {
+        font-size: 1.1rem;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="game-container">
+
+    <h1>📖 Zoraď biblické knihy</h1>
+    <p class="subtitle">
+        Klikaj na knihy v poradí, v akom nasledujú v Biblii.
+    </p>
+
+    <div class="stats">
+        <div class="stat">
+            <span class="stat-label">Správne hry</span>
+            <span class="stat-value" id="score-correct">0</span>
+        </div>
+
+        <div class="stat">
+            <span class="stat-label">Ukončené hry</span>
+            <span class="stat-value" id="score-total">0</span>
+        </div>
+
+        <div class="stat">
+            <span class="stat-label">Chyby</span>
+            <span class="stat-value" id="mistakes">0 / 5</span>
+        </div>
+    </div>
+
+    <div class="progress-wrap">
+        <div class="progress-text">
+            <span>Postup zoradenia</span>
+            <span id="progress-text">0 / 66</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+    </div>
+
+    <div class="next-book" id="next-book">
+        Ďalšia kniha v poradí:
+        <span id="next-book-name">1M</span>
+    </div>
+
+    <div class="books-grid" id="books-container"></div>
+
+    <div class="selection-box" id="selection-display">
+        <strong>Správne zoradené:</strong>
+        <span id="selected-books"> Zatiaľ žiadne</span>
+    </div>
+
+    <div class="feedback" id="feedback-box"></div>
+
+    <div class="controls">
+        <button class="ctrl-btn btn-reset" onclick="resetGame()">
+            🔄 Začať odznova
+        </button>
+        <button class="ctrl-btn btn-new" onclick="startNewGame()">
+            🎲 Nová hra
+        </button>
+    </div>
+</div>
+
+<div id="confetti-container"></div>
+
+<script>
+/*
+  Biblické knihy v poradí.
+  Skratky:
+  SZ = Starý zákon (39 kníh)
+  NZ = Nový zákon (27 kníh)
+*/
+
+const BIBLICKE_KNIHY = [
+    { abbr: "1M", name: "1. Mojžišova" },
+    { abbr: "2M", name: "2. Mojžišova" },
+    { abbr: "3M", name: "3. Mojžišova" },
+    { abbr: "4M", name: "4. Mojžišova" },
+    { abbr: "5M", name: "5. Mojžišova" },
+    { abbr: "Joz", name: "Jozua" },
+    { abbr: "Sdc", name: "Sudcovia" },
+    { abbr: "Rút", name: "Rút" },
+    { abbr: "1Sam", name: "1. Samuelova" },
+    { abbr: "2Sam", name: "2. Samuelova" },
+    { abbr: "1Kr", name: "1. Kráľov" },
+    { abbr: "2Kr", name: "2. Kráľov" },
+    { abbr: "1Krn", name: "1. Kroník" },
+    { abbr: "2Krn", name: "2. Kroník" },
+    { abbr: "Ezd", name: "Ezdráš" },
+    { abbr: "Neh", name: "Nehemiáš" },
+    { abbr: "Est", name: "Ester" },
+    { abbr: "Jób", name: "Jób" },
+    { abbr: "Ž", name: "Žalmy" },
+    { abbr: "Pr", name: "Príslovia" },
+    { abbr: "Kaz", name: "Kazateľ" },
+    { abbr: "Pies", name: "Šalamúnova pieseň" },
+    { abbr: "Iz", name: "Izaiáš" },
+    { abbr: "Jer", name: "Jeremiáš" },
+    { abbr: "Plač", name: "Plač Jeremiáša" },
+    { abbr: "Ez", name: "Ezechiel" },
+    { abbr: "Dan", name: "Daniel" },
+    { abbr: "Oz", name: "Ozeáš" },
+    { abbr: "Joel", name: "Joel" },
+    { abbr: "Am", name: "Amos" },
+    { abbr: "Abd", name: "Abdiáš" },
+    { abbr: "Jon", name: "Jonáš" },
+    { abbr: "Mich", name: "Micheáš" },
+    { abbr: "Nah", name: "Náhum" },
+    { abbr: "Hab", name: "Habakuk" },
+    { abbr: "Sof", name: "Sofoniáš" },
+    { abbr: "Ag", name: "Ageus" },
+    { abbr: "Zach", name: "Zachariáš" },
+    { abbr: "Mal", name: "Malachiáš" },
+    { abbr: "Mt", name: "Matúš" },
+    { abbr: "Mk", name: "Marek" },
+    { abbr: "Lk", name: "Lukáš" },
+    { abbr: "Jn", name: "Ján" },
+    { abbr: "Sk", name: "Skutky apoštolov" },
+    { abbr: "Rim", name: "Rimanom" },
+    { abbr: "1Kor", name: "1. Korinťanom" },
+    { abbr: "2Kor", name: "2. Korinťanom" },
+    { abbr: "Gal", name: "Galaťanom" },
+    { abbr: "Ef", name: "Efezanom" },
+    { abbr: "Flp", name: "Filipanom" },
+    { abbr: "Kol", name: "Kolosanom" },
+    { abbr: "1Tes", name: "1. Tesaloničanom" },
+    { abbr: "2Tes", name: "2. Tesaloničanom" },
+    { abbr: "1Tim", name: "1. Timotejovi" },
+    { abbr: "2Tim", name: "2. Timotejovi" },
+    { abbr: "Tit", name: "Títovi" },
+    { abbr: "Flm", name: "Filemónovi" },
+    { abbr: "Heb", name: "Hebrejom" },
+    { abbr: "Jak", name: "Jakub" },
+    { abbr: "1Pt", name: "1. Petra" },
+    { abbr: "2Pt", name: "2. Petra" },
+    { abbr: "1Jn", name: "1. Jána" },
+    { abbr: "2Jn", name: "2. Jána" },
+    { abbr: "3Jn", name: "3. Jána" },
+    { abbr: "Júd", name: "Júda" },
+    { abbr: "Zj", name: "Zjavenie" }
+];
+
+const MAX_MISTAKES = 5;
+
+let shuffledBooks = [];
+let nextIndex = 0;
+let mistakes = 0;
+let correctGames = 0;
+let totalGames = 0;
+let gameFinished = false;
+let wrongTimeout = null;
+
+const booksContainer = document.getElementById("books-container");
+const feedbackBox = document.getElementById("feedback-box");
+
+function shuffle(array) {
+    const result = [...array];
+
+    // Fisher-Yates shuffle
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+function startNewGame() {
+    shuffledBooks = shuffle(BIBLICKE_KNIHY);
+    nextIndex = 0;
+    mistakes = 0;
+    gameFinished = false;
+
+    if (wrongTimeout) {
+        clearTimeout(wrongTimeout);
+        wrongTimeout = null;
+    }
+
+    document.getElementById("game-container").classList.remove("game-over");
+
+    feedbackBox.className = "feedback";
+    feedbackBox.textContent = "";
+
+    renderBooks();
+    updateUI();
+}
+
+function resetGame() {
+    // Znovu použije rovnaké premiešané poradie.
+    nextIndex = 0;
+    mistakes = 0;
+    gameFinished = false;
+
+    if (wrongTimeout) {
+        clearTimeout(wrongTimeout);
+        wrongTimeout = null;
+    }
+
+    document.getElementById("game-container").classList.remove("game-over");
+
+    feedbackBox.className = "feedback";
+    feedbackBox.textContent = "";
+
+    renderBooks();
+    updateUI();
+}
+
+function renderBooks() {
+    booksContainer.innerHTML = "";
+
+    shuffledBooks.forEach(book => {
+        const btn = document.createElement("button");
+
+        btn.className = "book-btn";
+        btn.textContent = book.abbr;
+        btn.title = book.name;
+        btn.setAttribute("aria-label", book.name);
+        btn.dataset.abbr = book.abbr;
+
+        btn.onclick = () => selectBook(book, btn);
+
+        booksContainer.appendChild(btn);
+    });
+}
+
+function selectBook(book, btn) {
+    if (gameFinished || btn.disabled) return;
+
+    const expectedBook = BIBLICKE_KNIHY[nextIndex];
+
+    if (book.abbr === expectedBook.abbr) {
+        // Správny výber
+        btn.classList.add("correct");
+        btn.disabled = true;
+
+        nextIndex++;
+
+        feedbackBox.className = "feedback show success";
+        feedbackBox.textContent = "✅ Správne!";
+
+        updateUI();
+
+        if (nextIndex === BIBLICKE_KNIHY.length) {
+            finishGame(true);
+        } else {
+            // Po krátkej chvíli odstránime pozitívnu správu.
+            setTimeout(() => {
+                if (!gameFinished) {
+                    feedbackBox.className = "feedback";
+                    feedbackBox.textContent = "";
+                }
+            }, 650);
+        }
+
+    } else {
+        // Nesprávny výber
+        mistakes++;
+        btn.classList.add("wrong");
+
+        feedbackBox.className = "feedback show error";
+        feedbackBox.textContent =
+            `❌ Nesprávne! Zostáva ${MAX_MISTAKES - mistakes} ${mistakes === 4 ? "pokus" : "pokusov"}.`;
+
+        updateUI();
+
+        if (mistakes >= MAX_MISTAKES) {
+            finishGame(false);
+            return;
+        }
+
+        // Červené zvýraznenie zmizne a knihu možno skúsiť znovu.
+        if (wrongTimeout) clearTimeout(wrongTimeout);
+
+        wrongTimeout = setTimeout(() => {
+            btn.classList.remove("wrong");
+            feedbackBox.className = "feedback";
+            feedbackBox.textContent = "";
+        }, 650);
+    }
+}
+
+function updateUI() {
+    document.getElementById("score-correct").textContent = correctGames;
+    document.getElementById("score-total").textContent = totalGames;
+    document.getElementById("mistakes").textContent =
+        `${mistakes} / ${MAX_MISTAKES}`;
+
+    document.getElementById("progress-text").textContent =
+        `${nextIndex} / ${BIBLICKE_KNIHY.length}`;
+
+    document.getElementById("progress-fill").style.width =
+        `${(nextIndex / BIBLICKE_KNIHY.length) * 100}%`;
+
+    const nextBookName = nextIndex < BIBLICKE_KNIHY.length
+        ? BIBLICKE_KNIHY[nextIndex].abbr
+        : "Hotovo!";
+
+    document.getElementById("next-book-name").textContent = nextBookName;
+
+    const selected = BIBLICKE_KNIHY
+        .slice(0, nextIndex)
+        .map(book => book.abbr)
+        .join(" ➜ ");
+
+    document.getElementById("selected-books").textContent =
+        selected || " Zatiaľ žiadne";
+}
+
+function finishGame(won) {
+    gameFinished = true;
+    totalGames++;
+
+    document.getElementById("game-container").classList.add("game-over");
+
+    // Zablokujeme všetky tlačidlá kníh po skončení hry.
+    document.querySelectorAll(".book-btn").forEach(btn => {
+        btn.disabled = true;
+    });
+
+    if (won) {
+        correctGames++;
+
+        feedbackBox.className = "feedback show success";
+        feedbackBox.innerHTML =
+            "🎉 <strong>Fantastické!</strong><br>" +
+            "Správne si zoradil(a) všetkých 66 biblických kníh!";
+
+        launchConfetti();
+
+    } else {
+        feedbackBox.className = "feedback show error";
+        feedbackBox.innerHTML =
+            "😔 <strong>Hra sa skončila.</strong><br>" +
+            "Dosiahol(a) si limit 5 nesprávnych pokusov.<br>" +
+            `Podarilo sa ti zoradiť ${nextIndex} z 66 kníh.`;
+    }
+
+    updateUI();
+}
+
+function launchConfetti() {
+    const container = document.getElementById("confetti-container");
+    container.innerHTML = "";
+
+    const colors = [
+        "#f43f5e", "#3b82f6", "#22c55e",
+        "#eab308", "#a855f7", "#f97316",
+        "#06b6d4", "#ec4899"
+    ];
+
+    // Vytvorenie konfiet
+    for (let i = 0; i < 180; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti";
+
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.backgroundColor =
+            colors[Math.floor(Math.random() * colors.length)];
+
+        piece.style.animationDuration =
+            (2.5 + Math.random() * 3.5) + "s";
+
+        piece.style.animationDelay =
+            Math.random() * 1.5 + "s";
+
+        piece.style.width = (6 + Math.random() * 8) + "px";
+        piece.style.height = (8 + Math.random() * 12) + "px";
+
+        if (Math.random() > 0.5) {
+            piece.style.borderRadius = "50%";
+        }
+
+        container.appendChild(piece);
+    }
+
+    // Upratanie animácie po skončení
+    setTimeout(() => {
+        container.innerHTML = "";
+    }, 7500);
+}
+
+// Spustenie prvej hry
+startNewGame();
+</script>
+
+</body>
+</html>
